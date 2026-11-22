@@ -14,7 +14,9 @@ export default function LoginPage() {
     setError(null);
     setLoading(true);
 
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error, data } = await supabase.auth.signInWithPassword({ email, password });
+
+    console.log('Login data:', data);
 
     setLoading(false);
     if (error) {

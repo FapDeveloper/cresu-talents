@@ -21,7 +21,7 @@ export function ProtectedRoute({ allowedRoles }: Props) {
 
   // logado, mas sem a role exigida
   if (allowedRoles && (!role || !allowedRoles.includes(role))) {
-    return <Navigate to="/register" replace />;
+  return <Navigate to="/dashboard" replace />;
   }
 
   return <Outlet />;
