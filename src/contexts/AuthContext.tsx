@@ -1,31 +1,48 @@
-import {createContext,useContext,useEffect,useState } from "react";
-import type {Session}  from "@supabase/supabase-js";
+import { createContext, useContext, useEffect, useState } from "react";
+import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../utils/supabase";
 
+export type Role = 'ADMIN' | 'RH' | 'DEFAULT';
+
 type AuthCtx = {
-    session: Session | null,
-    loading: boolean,
-    signOut: () => Promise<void>
+  session: Session | null,
+  role: Role | null,
+  loading: boolean,
+  signOut: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthCtx>({
-    session: null,
-    loading: true,
-    signOut: async () => {}
+  session: null,
+  role: null,
+  loading: true,
+  signOut: async () => { }
 })
 
-export const AuthProvider = ({children}:{children: React.ReactNode}) => {
-    const [session, setSession] = useState<Session | null>(null);
-    const [loading, setLoading] = useState(true);
+export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
+  const [session, setSession] = useState<Session | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [role, setRole] = useState<Role | null>(null);
 
- 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setLoading(false);
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, s) => {
+      setSession(s);
+      if (!s) {
+        setRole(null);
+        setLoading(false);
+        return;
+      }
+    
+      setTimeout(async () => {
+        const { data, error } = await supabase
+          .from('Profile')
+          .select('role')
+          .eq('user_id', s.user.id)
+          .single();
+        if (error) console.error('Erro ao buscar role:', error.message);
+        setRole((data?.role as Role) ?? null);
+        setLoading(false);
+      }, 0);
     });
-    const { data: { subscription } } =
-      supabase.auth.onAuthStateChange((_event, s) => setSession(s));
     return () => subscription.unsubscribe();
   }, []);
 
@@ -33,12 +50,12 @@ export const AuthProvider = ({children}:{children: React.ReactNode}) => {
     const { error } = await supabase.auth.signOut();
     if (error) console.error('Erro ao sair:', error.message);
   };
-    
-    return (
-        <AuthContext.Provider value={{ session, loading, signOut }}>
-            {children}
-        </AuthContext.Provider>
-    );
+
+  return (
+    <AuthContext.Provider value={{ session, loading, signOut, role }}>
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 export const useAuth = () => useContext(AuthContext);
