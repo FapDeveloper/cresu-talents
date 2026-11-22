@@ -1,0 +1,19 @@
+@import url('https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800;900&family=Caveat:wght@700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Public Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-script: "Caveat", cursive;
+
+  --color-fap-navy-950: #04103f;
+  --color-fap-navy-900: #061a5e;
+  --color-fap-navy-800: #0a237a;
+  --color-fap-blue: #0b2a8f;
+  --color-fap-yellow: #fbb52f;
+  --color-fap-yellow-dark: #e9a118;
+  --color-fap-text: #c9d4f5;
+}
+
+body {
+  @apply bg-fap-navy-950 font-sans text-white antialiased;
+}
