@@ -3,7 +3,8 @@ import { RegisterPage } from './pages/auth/register'
 import  LoginPage  from './pages/auth/login'
 import { DashboardPage } from './pages/dashboard'
 import { ProtectedRoute } from './components/ProtectedRoute'
-import { RepoPage } from './pages/repositorio'
+import { RepoPage } from './pages/repository'
+import { SendCurriculumPage } from './pages/send-curriculum'
 
 function App() {
 
@@ -16,6 +17,7 @@ function App() {
         {/*Privada, necessita apenas login*/}
         <Route element={<ProtectedRoute />}>
           <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/enviar-curriculum" element={<SendCurriculumPage />} />
         </Route>
         {/*Privada, necessita rh*/}
         <Route element={<ProtectedRoute allowedRoles={['RH', 'ADMIN']} />}>
