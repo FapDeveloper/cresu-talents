@@ -1,8 +1,8 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../utils/supabase";
+import type { Role } from "../types/role";
 
-export type Role = 'ADMIN' | 'RH' | 'DEFAULT';
 
 type AuthCtx = {
   session: Session | null,
