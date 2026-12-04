@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { supabase } from "../utils/supabase";
+import { supabase } from "../utils/supabase/supabase";
 import type { Role } from "../types/role";
 
 

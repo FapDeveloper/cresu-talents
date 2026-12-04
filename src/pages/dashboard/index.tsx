@@ -6,6 +6,7 @@ export const DashboardPage = () => {
     return (
         <div>
             <div className="p-8">
+                <p>Logado como {session?.user.role}</p>
                 <p>Logado como {session?.user.email}</p>
                 <button
                     onClick={signOut}

@@ -1,6 +1,6 @@
 import { useState, type SubmitEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { supabase } from '../../../utils/supabase';
+import { supabase } from '../../../utils/supabase/supabase';
 
 export default function LoginPage() {
   const navigate = useNavigate();
