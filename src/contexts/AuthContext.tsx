@@ -1,8 +1,8 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../utils/supabase";
+import type { Role } from "../types/role";
 
-export type Role = 'ADMIN' | 'RH' | 'DEFAULT';
 
 type AuthCtx = {
   session: Session | null,
@@ -36,11 +36,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         return;
       }
 
-      // refresh de token / foco na aba: mesmo usuário, role não muda
+     
       if (s.user.id === currentUserId) return;
       currentUserId = s.user.id;
 
-      // segura o ProtectedRoute em "Carregando..." até a role chegar
+      
       setLoading(true);
 
       setTimeout(async () => {
@@ -49,7 +49,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           .select('role')
           .eq('user_id', s.user.id)
           .single();
-        if (s.user.id !== currentUserId) return; // resposta antiga, ignora
+        if (s.user.id !== currentUserId) return; 
         if (error) console.error('Erro ao buscar role:', error.message);
         setRole((data?.role as Role) ?? null);
         setLoading(false);
