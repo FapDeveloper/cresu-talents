@@ -14,7 +14,7 @@ export const SendCurriculum = ({ onEnviado }: { onEnviado?: () => void }) => {
     const [progresso, setProgresso] = useState(0);
     const [mensagem, setMensagem] = useState<Mensagem>(null);
 
-    const {
+                               const {
         register,
         handleSubmit,
         watch,

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AddCurriculum } from './formAddCurriculum';
 import {Navbar} from '../../components/navbar';
-
+import {Container, Header} from './style';
 
 interface Curriculo {
   id: string;
@@ -23,7 +23,7 @@ const CURRICULOS_INICIAIS: Curriculo[] = [
 ];
 
 export const RepoPage = () => {
-    const [showAddForm, setShowAddForm] = useState(false);
+    const [showAddForm, setShowAddForm] = useState(false); 
     const [blacklistedIds, setBlacklistedIds] = useState<string[]>([]);
     const [curriculos] = useState<Curriculo[]>(CURRICULOS_INICIAIS);
 
@@ -46,12 +46,12 @@ export const RepoPage = () => {
     };
 
     return (
-        <div className="min-h-screen bg-fap-text font-sans text-fap-navy-950 antialiased">
+        <div className={Container}>
             <Navbar/>
 
             <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6 lg:py-10">
                 {/* Cabeçalho + barra de busca unificados */}
-                <section className="overflow-hidden rounded-3xl border border-fap-navy-900/10 bg-white shadow-xl shadow-fap-navy-950/10">
+                <section className={Header}>
                     {/* Topo institucional */}
                     <div className="relative overflow-hidden bg-linear-to-r from-fap-navy-950 via-fap-navy-900 to-fap-blue px-6 py-7 sm:px-8">
                         <div
