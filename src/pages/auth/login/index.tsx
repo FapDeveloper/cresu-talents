@@ -33,7 +33,7 @@ export default function LoginPage() {
   return (
   <div className="flex min-h-screen flex-col bg-fap-text font-sans text-fap-navy-950 antialiased">
     {/* Faixa superior de destaque */}
-    <div className="h-1.5 bg-linear-to-r from-fap-navy-950 via-fap-blue to-fap-yellow" />
+    <div className="h-1.5 bg-linear-to-r from-fap-blue to-fap-blue-200/50" />
 
     <main className="relative flex flex-1 items-center justify-center overflow-hidden px-4 py-12">
       {/* Brilhos radiais sutis com a paleta do tema */}
@@ -53,7 +53,7 @@ export default function LoginPage() {
             <img
               src="cresu.png"
               alt="Cresu"
-              className="h-32 w-auto object-contain"
+              className="h-24 w-auto object-contain"
             />
           </div>
 
@@ -61,10 +61,10 @@ export default function LoginPage() {
 
           <div className="flex flex-col text-left">
             
-            <span className="text-base font-black leading-tight tracking-tight text-fap-navy-950">
+            <span className="text-base font-black leading-tight tracking-tight text-fap-blue-200">
               BANCO DE
             </span>
-            <span className="text-base font-black leading-tight tracking-tight text-fap-yellow-dark">
+            <span className="text-base font-black leading-tight tracking-tight text-fap-blue-200/60">
               TALENTOS
             </span>
           </div>
@@ -72,9 +72,9 @@ export default function LoginPage() {
 
         {/* Título */}
         <div className="text-center">
-          <h1 className="text-4xl font-black tracking-tight text-fap-navy-950">
+          <h1 className="text-4xl font-black tracking-tight text-fap-blue-200">
             Bem-vindo de{' '}
-            <span className="font-script text-5xl font-bold text-fap-yellow-dark underline decoration-fap-yellow/50 decoration-4 underline-offset-4">
+            <span className="font-script text-5xl font-bold text-fap-blue-200/60 underline decoration-fap-text-blue/50 decoration-4 underline-offset-4">
               volta
             </span>
             .
@@ -87,12 +87,12 @@ export default function LoginPage() {
         {/* Card de login */}
         <form
           onSubmit={handleSubmit}
-          className="mt-8 space-y-5 rounded-3xl border border-fap-blue/40 bg-linear-to-b from-fap-navy-900 to-fap-navy-950 p-8 shadow-2xl shadow-fap-navy-950/20 ring-1 ring-inset ring-white/10 sm:p-9"
+          className="mt-8 space-y-5 rounded-3xl border border-fap-blue-200 bg-white p-8 shadow-2xl shadow-fap-navy-950/20 ring-1 ring-inset ring-white/10 sm:p-9"
         >
           <div>
             <label
               htmlFor="email"
-              className="mb-2 block text-xs font-semibold tracking-wider text-fap-text uppercase"
+              className="mb-2 block text-xs font-semibold tracking-wider text-fap-blue-200 uppercase"
             >
               E-mail
             </label>
@@ -104,7 +104,7 @@ export default function LoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="seuemail@exemplo.com"
-              className="w-full rounded-xl border border-fap-text/20 bg-fap-navy-950/70 px-4 py-3 text-sm text-white placeholder:text-fap-text/45 outline-none transition hover:border-fap-text/35 focus:border-fap-yellow focus:bg-fap-navy-950 focus:ring-4 focus:ring-fap-yellow/15"
+              className="w-full rounded-xl border border-fap-blue-200/60 bg-text px-4 py-3 text-sm text-fap-blue-200 placeholder:text-fap-blue-200/60 outline-none transition hover:border-fap-blue-200 focus:border-fap-blue-200 focus:bg-fap-blue-200/30 focus:text-fap-blue-200"
             />
           </div>
 
@@ -112,13 +112,13 @@ export default function LoginPage() {
             <div className="mb-2 flex items-center justify-between">
               <label
                 htmlFor="password"
-                className="text-xs font-semibold tracking-wider text-fap-text uppercase"
+                className="text-xs font-semibold tracking-wider text-fap-blue-200 uppercase"
               >
                 Senha
               </label>
               <a
                 href="#"
-                className="text-xs font-medium text-fap-yellow/90 transition hover:text-fap-yellow hover:underline"
+                className="text-xs font-medium text-fap-blue-200/60 transition hover:text-fap-blue-200 hover:underline"
               >
                 Esqueci minha senha
               </a>
@@ -131,7 +131,7 @@ export default function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full rounded-xl border border-fap-text/20 bg-fap-navy-950/70 px-4 py-3 text-sm text-white placeholder:text-fap-text/45 outline-none transition hover:border-fap-text/35 focus:border-fap-yellow focus:bg-fap-navy-950 focus:ring-4 focus:ring-fap-yellow/15"
+              className="w-full rounded-xl border border-fap-blue-200/60 bg-text px-4 py-3 text-sm text-fap-blue-200 placeholder:text-fap-blue-200/60 outline-none transition hover:border-fap-blue-200 focus:border-fap-blue-200 focus:bg-fap-blue-200/30 focus:text-fap-blue-200"
             />
           </div>
 
@@ -147,17 +147,17 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full cursor-pointer rounded-xl bg-fap-yellow py-3.5 text-sm font-bold tracking-widest text-fap-navy-950 shadow-lg shadow-fap-yellow/20 transition hover:bg-fap-yellow-dark hover:shadow-fap-yellow/30 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full cursor-pointer rounded-xl bg-fap-blue-200 py-3.5 text-sm font-bold tracking-widest text-white shadow-lg shadow-fap-text/20 transition hover:bg-fap-blue-200 hover:shadow-fap-blue-200 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading ? 'ENTRANDO...' : 'ENTRAR'}
           </button>
 
           <div className="border-t border-white/10 pt-5 text-center">
-            <p className="text-sm text-fap-text/85">
+            <p className="text-sm text-fap-blue-200">
               Ainda não tem conta?{' '}
               <Link
                 to="/register"
-                className="font-semibold text-fap-yellow transition hover:text-fap-yellow-dark hover:underline"
+                className="font-semibold text-fap-blue-200/60 transition hover:text-fap-blue-200 hover:underline"
               >
                 Cadastre-se
               </Link>
@@ -167,7 +167,7 @@ export default function LoginPage() {
       </div>
     </main>
 
-    <footer className="border-t border-fap-navy-900/10 bg-linear-to-r from-fap-navy-950 via-fap-blue to-fap-yellow px-4 py-4 text-center text-xs font-medium text-fap-text backdrop-blur-sm">
+    <footer className="border-t border-fap-navy-900/10 bg-linear-to-r from-fap-blue-200 via-fap-blue to-fap-blue-200/60 px-4 py-4 text-center text-xs font-medium text-fap-text backdrop-blur-sm">
       FAP — Faculdade do Baixo Parnaíba · © {new Date().getFullYear()}
     </footer>
   </div>

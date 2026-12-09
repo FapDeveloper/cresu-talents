@@ -23,7 +23,7 @@ export const Navbar = ({
   return (
     <header className="sticky top-0 z-40 w-full border-b border-fap-navy-900/10 bg-white/95 font-sans backdrop-blur-md">
       {/* Faixa superior alinhada ao tema */}
-      <div className="h-1.5 bg-linear-to-r from-fap-navy-950 via-fap-blue to-fap-yellow" />
+      <div className="h-1.5 bg-linear-to-r from-fap-blue to-fap-blue-200/50" />
 
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         {/* Marca */}
@@ -40,10 +40,10 @@ export const Navbar = ({
 
           <div className="flex flex-col text-left">
             
-            <span className="text-base font-black leading-tight tracking-tight text-fap-navy-950">
+            <span className="text-base font-black leading-tight tracking-tight text-fap-blue-200">
               BANCO DE
             </span>
-            <span className="text-base font-black leading-tight tracking-tight text-fap-yellow-dark">
+            <span className="text-base font-black leading-tight tracking-tight text-fap-blue-200/60">
               TALENTOS
             </span>
           </div>
@@ -54,7 +54,7 @@ export const Navbar = ({
           <div className="flex items-center gap-2.5">
             <div
               aria-hidden="true"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-fap-navy-900 text-xs font-bold tracking-wider text-fap-yellow shadow-sm"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-fap-navy-900 text-xs font-bold tracking-wider text-fap-text shadow-sm"
             >
               {initials}
             </div>

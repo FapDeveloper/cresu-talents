@@ -61,12 +61,12 @@ export const RepoPage = () => {
 
                         <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                             <div>
-                                <span className="text-[11px] font-bold tracking-[0.2em] text-fap-yellow uppercase">
+                                <span className="text-[11px] font-bold tracking-[0.2em] text-fap-text uppercase">
                                     Banco de Talentos · CRESU
                                 </span>
                                 <h1 className="mt-1 text-3xl font-black tracking-tight text-white sm:text-4xl">
                                     Repositório de{' '}
-                                    <span className="font-script text-4xl font-bold text-fap-yellow sm:text-5xl">
+                                    <span className="font-script text-4xl font-bold text-fap-text sm:text-5xl">
                                         currículos
                                     </span>
                                 </h1>
@@ -78,7 +78,7 @@ export const RepoPage = () => {
                             <button
                                 type="button"
                                 onClick={() => setShowAddForm(true)}
-                                className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-fap-yellow px-5 py-3 text-sm font-bold tracking-wider text-fap-navy-950 shadow-lg shadow-fap-yellow/25 transition hover:bg-fap-yellow-dark active:scale-[0.99]"
+                                className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold tracking-wider text-fap-navy-950 shadow-lg shadow-fap-blue/25 transition hover:bg-fap-text active:scale-[0.99]"
                             >
                                 <svg
                                     aria-hidden="true"
