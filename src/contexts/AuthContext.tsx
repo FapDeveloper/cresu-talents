@@ -7,6 +7,7 @@ import type { Role } from "../types/role";
 type AuthCtx = {
   session: Session | null,
   role: Role | null,
+  userName: string | null;
   loading: boolean,
   signOut: () => Promise<void>
 }
@@ -14,6 +15,7 @@ type AuthCtx = {
 const AuthContext = createContext<AuthCtx>({
   session: null,
   role: null,
+  userName: null,
   loading: true,
   signOut: async () => { }
 })
@@ -22,6 +24,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [role, setRole] = useState<Role | null>(null);
+  const [userName, setUserName] = useState<string | null>(null);
 
   useEffect(() => {
     let currentUserId: string | null = null;
@@ -32,6 +35,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       if (!s) {
         currentUserId = null;
         setRole(null);
+        setUserName(null);
         setLoading(false);
         return;
       }
@@ -46,12 +50,14 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       setTimeout(async () => {
         const { data, error } = await supabase
           .from('Profile')
-          .select('role')
+          .select("role, Profile_Name")
           .eq('user_id', s.user.id)
           .single();
         if (s.user.id !== currentUserId) return; 
         if (error) console.error('Erro ao buscar role:', error.message);
+
         setRole((data?.role as Role) ?? null);
+        setUserName(data?.Profile_Name ?? s.user.email ?? null);
         setLoading(false);
       }, 0);
     });
@@ -64,7 +70,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   };
  
   return (
-    <AuthContext.Provider value={{ session, loading, signOut, role }}>
+    <AuthContext.Provider value={{ session, loading, signOut, role, userName }}>
       {children}
     </AuthContext.Provider>
   );

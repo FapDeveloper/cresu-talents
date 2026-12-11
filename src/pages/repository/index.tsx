@@ -20,6 +20,20 @@ const CURRICULOS_INICIAIS: Curriculo[] = [
     data: '02/12/2026',
     pdfUrl: '/curriculos/maria-silva.pdf',
   },
+  {
+    id: '2',
+    nome: 'Carlos Eduardo',
+    curso: 'Direito',
+    data: '10/12/2026',
+    pdfUrl: '/curriculos/carlos-edudardo.pdf',
+  },
+  {
+    id: '3',
+    nome: 'Daniel Viana',
+    curso: 'Fisioterapia',
+    data: '10/12/2026',
+    pdfUrl: '/curriculos/daniel-viana.pdf',
+  },
 ];
 
 export const RepoPage = () => {
@@ -116,7 +130,7 @@ export const RepoPage = () => {
                             <input
                                 type="text"
                                 placeholder="Buscar por nome, curso ou habilidade..."
-                                className="w-full rounded-xl border border-fap-navy-900/15 bg-fap-text/15 py-2.5 pr-4 pl-11 text-sm text-fap-navy-950 placeholder:text-fap-navy-900/45 outline-none transition hover:border-fap-navy-900/30 focus:border-fap-yellow focus:bg-white focus:ring-4 focus:ring-fap-yellow/20"
+                                className="w-full rounded-xl border border-fap-navy-900/15 bg-fap-text/15 py-2.5 pr-4 pl-11 text-sm text-fap-navy-950 placeholder:text-fap-navy-900/45 outline-none transition hover:border-fap-navy-900/30 focus:border-fap-blue-200 focus:bg-white focus:ring-4 focus:ring-fap-yellow/20"
                             />
                         </div>
 
@@ -280,7 +294,7 @@ export const RepoPage = () => {
                             type="button"
                             onClick={() => setShowAddForm(false)}
                             aria-label="Fechar modal"
-                            className="absolute top-4 right-4 z-10 flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl bg-white/90 text-fap-navy-900 shadow-sm ring-1 ring-fap-navy-900/10 transition hover:bg-fap-yellow hover:text-fap-navy-950"
+                            className="absolute top-4 right-4 z-10 flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl bg-white text-fap-navy-900 shadow-sm ring-1 ring-fap-navy-900/10 transition hover:bg-fap-text hover:text-fap-navy-950"
                         >
                             <svg
                                 aria-hidden="true"

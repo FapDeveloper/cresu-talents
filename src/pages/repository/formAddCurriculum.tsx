@@ -101,7 +101,7 @@ export const AddCurriculum = ({ onSuccess }: AddCurriculumProps) => {
     `w-full rounded-xl border px-4 py-2.5 text-sm text-fap-navy-950 placeholder:text-fap-navy-900/45 outline-none transition ${
       hasError
         ? 'border-red-500 bg-red-50/40 focus:border-red-600 focus:ring-4 focus:ring-red-500/15'
-        : 'border-fap-navy-900/15 bg-fap-text/15 hover:border-fap-navy-900/30 focus:border-fap-yellow focus:bg-white focus:ring-4 focus:ring-fap-yellow/20'
+        : 'border-fap-navy-900/15 bg-fap-text/15 hover:border-fap-navy-900/30 focus:border-fap-blue-200 focus:bg-white focus:ring-4 focus:ring-fap-blue-200/20'
     }`;
 
   const labelBaseClass =
@@ -115,12 +115,12 @@ export const AddCurriculum = ({ onSuccess }: AddCurriculumProps) => {
           aria-hidden="true"
           className="pointer-events-none absolute -top-12 -right-12 h-40 w-40 rounded-full bg-fap-yellow/15 blur-2xl"
         />
-        <span className="text-[11px] font-bold tracking-[0.2em] text-fap-yellow uppercase">
-          Banco de Talentos · FAP
+        <span className="text-[11px] font-bold tracking-[0.2em] text-fap-text uppercase">
+          Banco de Talentos · CRESU
         </span>
         <h2 className="mt-1 text-2xl font-black tracking-tight text-white">
           Cadastrar{' '}
-          <span className="font-script text-3xl font-bold text-fap-yellow">
+          <span className="font-script text-3xl font-bold text-fap-text">
             currículo
           </span>
         </h2>
@@ -318,10 +318,10 @@ export const AddCurriculum = ({ onSuccess }: AddCurriculumProps) => {
             className={`flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed px-4 py-4 text-center transition ${
               errors.arquivo
                 ? 'border-red-500 bg-red-50/40 hover:bg-red-50/60'
-                : 'border-fap-navy-900/20 bg-fap-text/15 hover:border-fap-yellow hover:bg-fap-yellow/5'
+                : 'border-fap-navy-900/20 bg-fap-text/15 hover:border-fap-blue-200 hover:bg-fap-blue-200/5'
             }`}
           >
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-fap-navy-900 text-fap-yellow shadow-sm">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-fap-navy-900 text-fap-text shadow-sm">
               <svg
                 aria-hidden="true"
                 className="h-4 w-4"
@@ -373,7 +373,7 @@ export const AddCurriculum = ({ onSuccess }: AddCurriculumProps) => {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="mt-2 w-full cursor-pointer rounded-xl bg-fap-yellow py-3.5 text-sm font-bold tracking-widest text-fap-navy-950 shadow-lg shadow-fap-yellow/25 transition hover:bg-fap-yellow-dark active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+          className="mt-2 w-full cursor-pointer rounded-xl bg-fap-blue-200 py-3.5 text-sm font-bold tracking-widest text-white shadow-lg shadow-fap-text/25 transition hover:bg-fap-blue active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isSubmitting ? 'ENVIANDO...' : 'CADASTRAR CURRÍCULO'}
         </button>

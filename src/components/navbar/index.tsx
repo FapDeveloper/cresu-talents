@@ -1,4 +1,25 @@
 import { useAuth } from "../../contexts/AuthContext";
+import type { Role } from "../../types/role";
+
+interface NavbarProps {
+  userName?: string;
+  userRole?: Role;
+}
+
+const ROLE_CONFIG: Record<Role, { label: string; badgeClass: string }> = {
+  ADMIN: {
+    label: "Admin",
+    badgeClass: "bg-fap-navy-900 text-fap-text",
+  },
+  RH: {
+    label: "RH",
+    badgeClass: "border border-amber-200 bg-amber-100 text-amber-800",
+  },
+  DEFAULT: {
+    label: "Usuário",
+    badgeClass: "bg-fap-navy-900/10 text-fap-navy-900",
+  },
+};
 
 
 interface NavbarProps {
@@ -15,10 +36,13 @@ const getInitials = (name: string) =>
     .join('');
 
 export const Navbar = ({
-  userName = 'Usuário'
-}: NavbarProps) => {
-  const initials = getInitials(userName) || 'U';
-  const { signOut } = useAuth();
+  userName: propUserName, userRole: propRole, }: NavbarProps) => {
+  const { userName: authUserName, role: authRole, signOut } = useAuth();
+
+  const displayName = propUserName ?? authUserName ?? "Usuário";
+  const displayRole = propRole ?? authRole;
+  const roleInfo = displayRole ? ROLE_CONFIG[displayRole] : null;
+  const initials = getInitials(displayName) || "U";
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-fap-navy-900/10 bg-white/95 font-sans backdrop-blur-md">
@@ -32,14 +56,14 @@ export const Navbar = ({
             <img
               src="cresu.png"
               alt="Cresu"
-              className="h-24 w-auto object-contain"
+              className="h-20 w-auto object-contain"
             />
           </div>
 
           <div className="h-10 w-px bg-fap-navy-900/15" aria-hidden="true" />
 
           <div className="flex flex-col text-left">
-            
+
             <span className="text-base font-black leading-tight tracking-tight text-fap-blue-200">
               BANCO DE
             </span>
@@ -60,11 +84,22 @@ export const Navbar = ({
             </div>
 
             <div className="flex flex-col text-left">
-              <span className="text-[11px] leading-none font-medium text-fap-navy-900/55">
-                Logado como
-              </span>
-              <span className="mt-0.5 max-w-36 truncate text-sm font-bold text-fap-navy-950 sm:max-w-56">
-                {userName}
+              <div className="flex items-center gap-1.5">
+                <span className="text-[11px] leading-none font-medium text-fap-navy-900/55">
+                  Logado como
+                </span>
+
+                {roleInfo && (
+                  <span
+                    className={`rounded-md px-1.5 py-0.5 text-[10px] leading-none font-bold tracking-wider uppercase ${roleInfo.badgeClass}`}
+                  >
+                    {roleInfo.label}
+                  </span>
+                )}
+              </div>
+
+              <span className="mt-1 max-w-36 truncate text-sm font-bold text-fap-navy-950 sm:max-w-56">
+                {displayName}
               </span>
             </div>
           </div>
