@@ -1,52 +1,53 @@
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { supabase } from '../../utils/supabase/supabase'; // ajuste o caminho se necessário
+import { useAuth } from '../../contexts/AuthContext'; // ajuste o caminho se necessário
 import {
   curriculumSchema,
   type CurriculumFormData,
 } from './curriculumSchema';
-
-const AREAS_E_CARGOS: Record<string, string[]> = {
-  'Técnico Administrativo (Geral)': [
-    'Auxiliar de Administrativo',
-    'Auxiliar de TI',
-    'Assistente de TI',
-    'Secretária Geral',
-    'Secretária Acadêmica',
-    'Psicólogo',
-    'Gerente de Biblioteca',
-    'Gerente de Manutenção',
-    'Gerente de CX',
-    'Analista de RH',
-    'Analista de DP',
-    'Controller',
-    'Consultor Comercial',
-    'Diretor Acadêmico',
-    'Diretor de Operações',
-  ],
-  'Técnico Administrativo Acadêmico': [
-    'Assessor de Curso',
-    'Secretária de curso',
-    'Coordenador de Curso',
-    'Coordenador de Polo',
-    'Coordenador de Núcleo',
-    'Assistente de Laboratório',
-  ],
-  'Manutenção Predial': [
-    'Auxiliar de Manutenção',
-    'Porteiro',
-    'Auxiliar de Limpeza',
-    'Inspetor',
-  ],
-  'Docentes': [
-    'Professor',
-  ],
-};
+import {
+  buscarAreasECargos,
+  enviarCurriculo,
+  type AreasECargosMap,
+  type CurriculoCriadoResponse,
+} from '../../services/curriculoService'; // ajuste o caminho se necessário
 
 interface AddCurriculumProps {
-  onSuccess?: (data: CurriculumFormData) => void;
+  onSuccess?: () => void;
 }
 
+const formatarCpf = (value: string) => {
+  const digits = value.replace(/\D/g, '').slice(0, 11);
+  if (digits.length <= 3) return digits;
+  if (digits.length <= 6) return `${digits.slice(0, 3)}.${digits.slice(3)}`;
+  if (digits.length <= 9) {
+    return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6)}`;
+  }
+  return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6, 9)}-${digits.slice(9)}`;
+};
+
+const formatarTelefone = (value: string) => {
+  const digits = value.replace(/\D/g, '').slice(0, 11);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 6) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
+  if (digits.length <= 10) {
+    return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
+  }
+  return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
+};
+
 export const AddCurriculum = ({ onSuccess }: AddCurriculumProps) => {
+  const { session } = useAuth();
+
+  const [areasECargos, setAreasECargos] = useState<AreasECargosMap>({});
+  const [carregandoOpcoes, setCarregandoOpcoes] = useState(true);
+  const [ehRh, setEhRh] = useState(false);
+  const [cpfTravado, setCpfTravado] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitAviso, setSubmitAviso] = useState<string | null>(null);
+
   const {
     register,
     handleSubmit,
@@ -59,49 +60,118 @@ export const AddCurriculum = ({ onSuccess }: AddCurriculumProps) => {
     mode: 'onBlur',
     defaultValues: {
       nome: '',
+      cpf: '',
       email: '',
       telefone: '',
       area: '',
       cargo: '',
       endereco: '',
+      blacklist: false,
+      blacklist_motivo: '',
     },
   });
 
   const areaSelecionada = watch('area');
   const arquivoSelecionado = watch('arquivo')?.[0];
+  const marcarBlacklist = watch('blacklist');
   const cargosDisponiveis = areaSelecionada
-    ? AREAS_E_CARGOS[areaSelecionada] ?? []
+    ? areasECargos[areaSelecionada] ?? []
     : [];
 
-  const formatarTelefone = (value: string) => {
-    const digits = value.replace(/\D/g, '').slice(0, 11);
-    if (digits.length <= 2) return digits;
-    if (digits.length <= 7) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
-    return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
-  };
+  useEffect(() => {
+    let ativo = true;
+
+    async function inicializar() {
+      setCarregandoOpcoes(true);
+      setSubmitError(null);
+
+      try {
+        const [mapaAreas, resRh] = await Promise.all([
+          buscarAreasECargos(),
+          session ? supabase.rpc('eh_rh') : Promise.resolve({ data: false, error: null }),
+        ]);
+
+        if (!ativo) return;
+
+        setAreasECargos(mapaAreas);
+        const usuarioEhRh = resRh.data === true;
+        setEhRh(usuarioEhRh);
+
+        // Se for candidato logado, pré-preenche com os dados do próprio Profile
+        if (session && !usuarioEhRh) {
+          const { data: perfil } = await supabase
+            .from('Profile')
+            .select('Profile_Name, cpf, email, contato, endereco')
+            .eq('user_id', session.user.id)
+            .maybeSingle();
+
+          if (!ativo || !perfil) return;
+
+          if (perfil.Profile_Name) setValue('nome', perfil.Profile_Name);
+          if (perfil.email || session.user.email) {
+            setValue('email', perfil.email ?? session.user.email ?? '');
+          }
+          if (perfil.contato) setValue('telefone', formatarTelefone(String(perfil.contato)));
+          if (perfil.endereco) setValue('endereco', perfil.endereco);
+          if (perfil.cpf) {
+            setValue('cpf', formatarCpf(String(perfil.cpf)));
+            setCpfTravado(true);
+          }
+        }
+      } catch (err) {
+        if (!ativo) return;
+        setSubmitError(
+          err instanceof Error ? err.message : 'Erro ao carregar dados do formulário.'
+        );
+      } finally {
+        if (ativo) setCarregandoOpcoes(false);
+      }
+    }
+
+    inicializar();
+    return () => {
+      ativo = false;
+    };
+  }, [session, setValue]);
 
   const onSubmit = async (data: CurriculumFormData) => {
-    const formData = new FormData();
-    formData.append('nome', data.nome);
-    formData.append('email', data.email);
-    formData.append('telefone', data.telefone);
-    formData.append('area', data.area);
-    formData.append('cargo', data.cargo);
-    formData.append('endereco', data.endereco);
-    formData.append('arquivo', data.arquivo[0]);
+    setSubmitError(null);
+    setSubmitAviso(null);
 
-    // Substitua pela chamada real da sua API:
-    // await api.post('/curriculos', formData);
- console.log(data);
-    reset();
-    onSuccess?.(data);
+    if (!session) {
+      setSubmitError('Sua sessão expirou. Faça login novamente para enviar.');
+      return;
+    }
+
+    try {
+      const resultado = await enviarCurriculo(data, ehRh);
+
+      if (resultado.aviso) {
+        setSubmitAviso(resultado.aviso);
+      }
+
+      if (ehRh) {
+        reset();
+      } else {
+        // Para candidato, limpa apenas o arquivo após atualizar o próprio currículo
+        setValue('arquivo', undefined as unknown as FileList);
+      }
+
+      onSuccess?.();
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error ? err.message : 'Erro inesperado ao cadastrar currículo.'
+      );
+    }
   };
 
-  const getInputClass = (hasError?: boolean) =>
+  const getInputClass = (hasError?: boolean, readOnly?: boolean) =>
     `w-full rounded-xl border px-4 py-2.5 text-sm text-fap-navy-950 placeholder:text-fap-navy-900/45 outline-none transition ${
-      hasError
-        ? 'border-red-500 bg-red-50/40 focus:border-red-600 focus:ring-4 focus:ring-red-500/15'
-        : 'border-fap-navy-900/15 bg-fap-text/15 hover:border-fap-navy-900/30 focus:border-fap-blue-200 focus:bg-white focus:ring-4 focus:ring-fap-blue-200/20'
+      readOnly
+        ? 'cursor-not-allowed border-fap-navy-900/10 bg-fap-navy-900/5 text-fap-navy-900/60'
+        : hasError
+          ? 'border-red-500 bg-red-50/40 focus:border-red-600 focus:ring-4 focus:ring-red-500/15'
+          : 'border-fap-navy-900/15 bg-fap-text/15 hover:border-fap-navy-900/30 focus:border-fap-blue-200 focus:bg-white focus:ring-4 focus:ring-fap-blue-200/20'
     }`;
 
   const labelBaseClass =
@@ -135,23 +205,72 @@ export const AddCurriculum = ({ onSuccess }: AddCurriculumProps) => {
         noValidate
         className="space-y-4 p-6 sm:p-8"
       >
-        {/* Nome completo */}
-        <div>
-          <label htmlFor="nome" className={labelBaseClass}>
-            Nome completo
-          </label>
-          <input
-            id="nome"
-            type="text"
-            placeholder="Ex.: Maria Fernanda Silva"
-            {...register('nome')}
-            className={getInputClass(!!errors.nome)}
-          />
-          {errors.nome && (
-            <p className="mt-1 text-xs font-medium text-red-600">
-              {errors.nome.message}
-            </p>
-          )}
+        {submitError && (
+          <div
+            role="alert"
+            className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700"
+          >
+            {submitError}
+          </div>
+        )}
+
+        {submitAviso && (
+          <div
+            role="status"
+            className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-800"
+          >
+            {submitAviso}
+          </div>
+        )}
+
+        {/* Nome completo e CPF */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="sm:col-span-2">
+            <label htmlFor="nome" className={labelBaseClass}>
+              Nome completo
+            </label>
+            <input
+              id="nome"
+              type="text"
+              placeholder="Ex.: Maria Fernanda Silva"
+              {...register('nome')}
+              className={getInputClass(!!errors.nome)}
+            />
+            {errors.nome && (
+              <p className="mt-1 text-xs font-medium text-red-600">
+                {errors.nome.message}
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label htmlFor="cpf" className={labelBaseClass}>
+              CPF
+            </label>
+            <input
+              id="cpf"
+              type="text"
+              inputMode="numeric"
+              readOnly={cpfTravado}
+              placeholder="000.000.000-00"
+              {...register('cpf', {
+                onChange: (e) => {
+                  e.target.value = formatarCpf(e.target.value);
+                },
+              })}
+              className={getInputClass(!!errors.cpf, cpfTravado)}
+            />
+            {cpfTravado && (
+              <p className="mt-1 text-[11px] text-fap-navy-900/55">
+                CPF vinculado ao seu perfil.
+              </p>
+            )}
+            {errors.cpf && (
+              <p className="mt-1 text-xs font-medium text-red-600">
+                {errors.cpf.message}
+              </p>
+            )}
+          </div>
         </div>
 
         {/* E-mail e Telefone */}
@@ -197,7 +316,7 @@ export const AddCurriculum = ({ onSuccess }: AddCurriculumProps) => {
           </div>
         </div>
 
-        {/* Área e Cargo pré-definidos */}
+        {/* Área e Cargo carregados de area_cargos */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="area" className={labelBaseClass}>
@@ -206,17 +325,20 @@ export const AddCurriculum = ({ onSuccess }: AddCurriculumProps) => {
             <div className="relative">
               <select
                 id="area"
+                disabled={carregandoOpcoes}
                 {...register('area', {
                   onChange: () => {
                     setValue('cargo', '', { shouldValidate: false });
                   },
                 })}
-                className={`${getInputClass(!!errors.area)} cursor-pointer appearance-none pr-10`}
+                className={`${getInputClass(!!errors.area)} appearance-none pr-10 ${
+                  carregandoOpcoes ? 'cursor-wait opacity-60' : 'cursor-pointer'
+                }`}
               >
                 <option value="" disabled>
-                  Selecione a área
+                  {carregandoOpcoes ? 'Carregando áreas...' : 'Selecione a área'}
                 </option>
-                {Object.keys(AREAS_E_CARGOS).map((itemArea) => (
+                {Object.keys(areasECargos).map((itemArea) => (
                   <option key={itemArea} value={itemArea}>
                     {itemArea}
                   </option>
@@ -249,10 +371,10 @@ export const AddCurriculum = ({ onSuccess }: AddCurriculumProps) => {
             <div className="relative">
               <select
                 id="cargo"
-                disabled={!areaSelecionada}
+                disabled={!areaSelecionada || carregandoOpcoes}
                 {...register('cargo')}
                 className={`${getInputClass(!!errors.cargo)} appearance-none pr-10 ${
-                  !areaSelecionada
+                  !areaSelecionada || carregandoOpcoes
                     ? 'cursor-not-allowed opacity-60'
                     : 'cursor-pointer'
                 }`}
@@ -351,7 +473,7 @@ export const AddCurriculum = ({ onSuccess }: AddCurriculumProps) => {
               </p>
             )}
             <span className="text-[11px] text-fap-navy-900/50">
-              Formato aceito: .PDF (máx. 10MB)
+              Formato aceito: .PDF (máx. 5MB)
             </span>
 
             <input
@@ -369,10 +491,44 @@ export const AddCurriculum = ({ onSuccess }: AddCurriculumProps) => {
           )}
         </div>
 
+        {/* Opção de Blacklist (exclusiva do RH) */}
+        {ehRh && (
+          <div className="rounded-2xl border border-fap-navy-900/10 bg-fap-navy-900/[0.03] p-4">
+            <label className="flex cursor-pointer items-center gap-2.5 text-xs font-bold tracking-wider text-fap-navy-900 uppercase">
+              <input
+                type="checkbox"
+                {...register('blacklist')}
+                className="h-4 w-4 accent-red-600"
+              />
+              Inserir candidato na lista negra
+            </label>
+
+            {marcarBlacklist && (
+              <div className="mt-3">
+                <label htmlFor="blacklist_motivo" className={labelBaseClass}>
+                  Motivo (opcional)
+                </label>
+                <textarea
+                  id="blacklist_motivo"
+                  rows={2}
+                  placeholder="Descreva brevemente o motivo..."
+                  {...register('blacklist_motivo')}
+                  className={getInputClass(!!errors.blacklist_motivo)}
+                />
+                {errors.blacklist_motivo && (
+                  <p className="mt-1 text-xs font-medium text-red-600">
+                    {errors.blacklist_motivo.message}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Botão de envio */}
         <button
           type="submit"
-          disabled={isSubmitting}
+          disabled={isSubmitting || carregandoOpcoes}
           className="mt-2 w-full cursor-pointer rounded-xl bg-fap-blue-200 py-3.5 text-sm font-bold tracking-widest text-white shadow-lg shadow-fap-text/25 transition hover:bg-fap-blue active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isSubmitting ? 'ENVIANDO...' : 'CADASTRAR CURRÍCULO'}

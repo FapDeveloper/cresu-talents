@@ -1,34 +1,64 @@
 import { z } from 'zod';
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+export const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB (mesmo limite da Edge Function)
+
+export const soDigitos = (texto: string) => texto.replace(/\D/g, '');
+
+export function cpfValido(cpfBruto: string): boolean {
+  const cpf = soDigitos(cpfBruto);
+  if (!/^\d{11}$/.test(cpf) || /^(\d)\1{10}$/.test(cpf)) return false;
+
+  const digito = (base: string) => {
+    let soma = 0;
+    for (let i = 0; i < base.length; i++) {
+      soma += Number(base[i]) * (base.length + 1 - i);
+    }
+    const resto = (soma * 10) % 11;
+    return resto === 10 ? 0 : resto;
+  };
+
+  const d1 = digito(cpf.slice(0, 9));
+  const d2 = digito(cpf.slice(0, 9) + d1);
+  return cpf.endsWith(`${d1}${d2}`);
+}
 
 export const curriculumSchema = z.object({
   nome: z
     .string()
     .trim()
-    .min(3, 'Digite o nome completo (mínimo 3 caracteres).'),
+    .min(3, 'Digite o nome completo (mínimo 3 caracteres).')
+    .max(120, 'O nome pode ter no máximo 120 caracteres.'),
+
+  cpf: z
+    .string()
+    .trim()
+    .refine((val) => cpfValido(val), 'Informe um CPF válido.'),
 
   email: z
     .string()
     .trim()
+    .max(254, 'E-mail muito longo.')
     .email('Informe um e-mail válido.'),
 
   telefone: z
     .string()
-    .regex(/^\(\d{2}\)\s\d{4,5}-\d{4}$/, 'Informe um telefone válido com DDD.'),
+    .refine(
+      (val) => {
+        const digits = soDigitos(val);
+        return digits.length >= 10 && digits.length <= 11;
+      },
+      'Informe um telefone válido com DDD.'
+    ),
 
-  area: z
-    .string()
-    .min(1, 'Selecione uma área de atuação.'),
+  area: z.string().min(1, 'Selecione uma área de atuação.'),
 
-  cargo: z
-    .string()
-    .min(1, 'Selecione o cargo pretendido.'),
+  cargo: z.string().min(1, 'Selecione o cargo pretendido.'),
 
   endereco: z
     .string()
     .trim()
-    .min(5, 'Informe o endereço completo.'),
+    .min(5, 'Informe o endereço completo.')
+    .max(200, 'O endereço pode ter no máximo 200 caracteres.'),
 
   arquivo: z
     .custom<FileList>(
@@ -37,12 +67,22 @@ export const curriculumSchema = z.object({
     )
     .refine(
       (files) => files[0]?.size <= MAX_FILE_SIZE,
-      'O arquivo ultrapassa o limite de 10MB.'
+      'O arquivo ultrapassa o limite de 5 MB.'
     )
     .refine(
-      (files) => files[0]?.type === 'application/pdf',
+      (files) =>
+        files[0]?.type === 'application/pdf' ||
+        files[0]?.name.toLowerCase().endsWith('.pdf'),
       'Apenas arquivos no formato .PDF são permitidos.'
     ),
+
+  blacklist: z.boolean().optional(),
+
+  blacklist_motivo: z
+    .string()
+    .trim()
+    .max(500, 'O motivo pode ter no máximo 500 caracteres.')
+    .optional(),
 });
 
 export type CurriculumFormData = z.infer<typeof curriculumSchema>;
