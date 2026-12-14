@@ -11,8 +11,7 @@ import {
   buscarAreasECargos,
   enviarCurriculo,
   type AreasECargosMap,
-  type CurriculoCriadoResponse,
-} from '../../services/curriculoService'; // ajuste o caminho se necessário
+} from '../../services/curriculoService';
 
 interface AddCurriculumProps {
   onSuccess?: () => void;

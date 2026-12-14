@@ -22,7 +22,7 @@ export function cpfValido(cpfBruto: string): boolean {
   return cpf.endsWith(`${d1}${d2}`);
 }
 
-export const curriculumSchema = z.object({
+const baseCurriculumSchema = z.object({
   nome: z
     .string()
     .trim()
@@ -59,7 +59,10 @@ export const curriculumSchema = z.object({
     .trim()
     .min(5, 'Informe o endereço completo.')
     .max(200, 'O endereço pode ter no máximo 200 caracteres.'),
+});
 
+// Schema original de criação (PDF obrigatório)
+export const curriculumSchema = baseCurriculumSchema.extend({
   arquivo: z
     .custom<FileList>(
       (val) => typeof FileList !== 'undefined' && val instanceof FileList && val.length > 0,
@@ -85,4 +88,30 @@ export const curriculumSchema = z.object({
     .optional(),
 });
 
+// Schema de edição (mesmas regras, mas PDF opcional)
+export const editCurriculumSchema = baseCurriculumSchema.extend({
+  arquivo: z
+    .custom<FileList | undefined>(
+      (val) =>
+        val === undefined ||
+        val === null ||
+        (typeof FileList !== 'undefined' && val instanceof FileList),
+      'Arquivo inválido.'
+    )
+    .refine(
+      (files) => !files || files.length === 0 || files[0]?.size <= MAX_FILE_SIZE,
+      'O arquivo ultrapassa o limite de 5 MB.'
+    )
+    .refine(
+      (files) =>
+        !files ||
+        files.length === 0 ||
+        files[0]?.type === 'application/pdf' ||
+        files[0]?.name.toLowerCase().endsWith('.pdf'),
+      'Apenas arquivos no formato .PDF são permitidos.'
+    )
+    .optional(),
+});
+
 export type CurriculumFormData = z.infer<typeof curriculumSchema>;
+export type EditCurriculumFormData = z.infer<typeof editCurriculumSchema>;

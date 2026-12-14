@@ -43,7 +43,7 @@ export const RepoPage = () => {
     const termo = busca.trim().toLowerCase();
 
     return curriculos.filter((c) => {
-      if (somenteBlacklist && !c.blacklisted) return false;
+      if (somenteBlacklist !== c.blacklisted) return false;
       if (!termo) return true;
 
       const termoNumerico = termo.replace(/\D/g, '');
@@ -67,6 +67,16 @@ export const RepoPage = () => {
       prev.map((item) => (item.id === atualizado.id ? atualizado : item))
     );
     setSelectedCurriculo(atualizado);
+  };
+
+  const totalBlacklist = useMemo(
+    () => curriculos.filter((c) => c.blacklisted).length,
+    [curriculos]
+  );
+
+  const handleCurriculoDeleted = (id: string) => {
+    setCurriculos((prev) => prev.filter((item) => item.id !== id));
+    setSelectedCurriculo(null);
   };
 
   return (
@@ -158,25 +168,26 @@ export const RepoPage = () => {
                 type="button"
                 onClick={() => setSomenteBlacklist((prev) => !prev)}
                 aria-pressed={somenteBlacklist}
-                className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition sm:flex-none ${
-                  somenteBlacklist
-                    ? 'border-red-600 bg-red-600 text-white hover:bg-red-700'
-                    : 'border-fap-navy-900/15 bg-white text-fap-navy-900 hover:border-fap-navy-900/30 hover:bg-fap-text/20'
-                }`}
+                className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition sm:flex-none ${somenteBlacklist
+                  ? 'border-red-600 bg-red-600 text-white hover:bg-red-700'
+                  : 'border-fap-navy-900/15 bg-white text-fap-navy-900 hover:border-fap-navy-900/30 hover:bg-fap-text/20'
+                  }`}
               >
-                <svg
-                  aria-hidden="true"
-                  className={`h-4 w-4 ${somenteBlacklist ? 'text-white' : 'text-fap-blue'}`}
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-                </svg>
-                {somenteBlacklist ? 'Lista Negra' : 'Filtrar'}
+                <span
+                  className={`h-6 w-6 inline-block ${somenteBlacklist ? 'bg-white' : 'bg-fap-blue'
+                    }`}
+                  style={{
+                    maskImage: "url('/svg/lista-negra.svg')",
+                    WebkitMaskImage: "url('/svg/lista-negra.svg')",
+                    maskRepeat: 'no-repeat',
+                    WebkitMaskRepeat: 'no-repeat',
+                    maskSize: 'contain',
+                    WebkitMaskSize: 'contain',
+                  }}
+                />
+                {somenteBlacklist
+                  ? `Mostrando Lista Negra (${totalBlacklist})`
+                  : `Lista Negra (${totalBlacklist})`}
               </button>
             </div>
           </div>
@@ -220,22 +231,19 @@ export const RepoPage = () => {
                     return (
                       <tr
                         key={curriculo.id}
-                        className={`transition ${
-                          isBlacklisted
-                            ? 'bg-red-50/80 hover:bg-red-100/70'
-                            : 'hover:bg-fap-text/15'
-                        }`}
+                        className={`transition ${isBlacklisted
+                          ? 'bg-red-50/80 hover:bg-red-100/70'
+                          : 'hover:bg-fap-text/15'
+                          }`}
                       >
                         <td
-                          className={`border-l-4 px-6 py-4 ${
-                            isBlacklisted ? 'border-l-red-600' : 'border-l-transparent'
-                          }`}
+                          className={`border-l-4 px-6 py-4 ${isBlacklisted ? 'border-l-red-600' : 'border-l-transparent'
+                            }`}
                         >
                           <div className="flex flex-wrap items-center gap-2">
                             <span
-                              className={`font-semibold ${
-                                isBlacklisted ? 'text-red-950' : 'text-fap-navy-950'
-                              }`}
+                              className={`font-semibold ${isBlacklisted ? 'text-red-950' : 'text-fap-navy-950'
+                                }`}
                             >
                               {curriculo.nome}
                             </span>
@@ -295,6 +303,7 @@ export const RepoPage = () => {
           curriculo={selectedCurriculo}
           onClose={() => setSelectedCurriculo(null)}
           onUpdated={handleCurriculoUpdated}
+          onDeleted={handleCurriculoDeleted}
         />
       )}
 

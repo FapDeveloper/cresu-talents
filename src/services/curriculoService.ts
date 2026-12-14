@@ -182,6 +182,66 @@ export function obterUrlPdfDrive(driveFileId: string): string {
   return `https://drive.google.com/file/d/${driveFileId}/view`;
 }
 
+export interface EditarCurriculoPayload {
+  curriculoId: string;
+  nome: string;
+  cpf: string;
+  email: string;
+  contato: string;
+  endereco: string;
+  area: string;
+  cargo: string;
+  arquivo?: File | null;
+}
+
+export async function editarCurriculo(
+  payload: EditarCurriculoPayload
+): Promise<{ driveFileId: string; arquivoNome: string; tamanhoBytes: number }> {
+  const formData = new FormData();
+  formData.append('curriculoId', payload.curriculoId);
+  formData.append('nome', payload.nome);
+  formData.append('cpf', payload.cpf);
+  formData.append('email', payload.email);
+  formData.append('contato', payload.contato);
+  formData.append('endereco', payload.endereco);
+  formData.append('area', payload.area);
+  formData.append('cargo', payload.cargo);
+
+  if (payload.arquivo) {
+    formData.append('arquivo', payload.arquivo);
+  }
+
+  // Substitua 'update-curriculum' pelo slug da URL gerada no Supabase, se for diferente
+  const { data, error } = await supabase.functions.invoke('update-curriculum', {
+    body: formData,
+  });
+
+  if (error) {
+    throw new Error(error.message || 'Não foi possível editar o currículo.');
+  }
+
+  if (data?.error) {
+    throw new Error(data.error);
+  }
+
+  return data;
+}
+
+export async function excluirCurriculo(curriculoId: string): Promise<void> {
+  // Substitua 'delete-curriculum' pelo slug da URL gerada no Supabase, se for diferente
+  const { data, error } = await supabase.functions.invoke('delete-curriculum', {
+    body: { curriculoId },
+  });
+
+  if (error) {
+    throw new Error(error.message || 'Não foi possível excluir o currículo.');
+  }
+
+  if (data?.error) {
+    throw new Error(data.error);
+  }
+}
+
 export interface CurriculoCriadoResponse {
   id: string;
   nome_candidato: string;
