@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useEffect, useMemo, useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   editCurriculumSchema,
+  UNIDADES,
   type EditCurriculumFormData,
+  type Unidade,
 } from './curriculumSchema';
 import {
   adicionarNaBlacklist,
@@ -70,9 +72,11 @@ export const CandidateDetailsModal = ({
 
   const {
     register,
+    control,
     handleSubmit,
     watch,
     setValue,
+    getValues,
     reset,
     formState: { errors, isSubmitting },
   } = useForm<EditCurriculumFormData>({
@@ -83,17 +87,46 @@ export const CandidateDetailsModal = ({
       cpf: formatarCpf(curriculo.cpf ?? ''),
       email: curriculo.email ?? '',
       telefone: formatarTelefone(curriculo.contato ?? ''),
+      unidades: curriculo.unidades,
       area: curriculo.area,
       cargo: curriculo.cargo,
       endereco: curriculo.endereco ?? '',
     },
   });
 
+  const unidadesSelecionadas = watch('unidades') ?? [];
   const areaSelecionada = watch('area');
   const arquivoSelecionado = watch('arquivo')?.[0];
-  const cargosDisponiveis = areaSelecionada
-    ? areasECargos[areaSelecionada] ?? []
-    : [];
+
+  const listaAreas = useMemo(() => {
+    const chaves = Object.keys(areasECargos);
+    if (
+      curriculo.area &&
+      !chaves.some((a) => a.toLowerCase() === curriculo.area.toLowerCase())
+    ) {
+      return [curriculo.area, ...chaves];
+    }
+    return chaves;
+  }, [areasECargos, curriculo.area]);
+
+  const cargosDisponiveis = useMemo(() => {
+    if (!areaSelecionada) return [];
+
+    const chaveExata = Object.keys(areasECargos).find(
+      (a) => a.toLowerCase() === areaSelecionada.toLowerCase()
+    );
+    const lista = chaveExata ? [...(areasECargos[chaveExata] ?? [])] : [];
+
+    if (
+      curriculo.cargo &&
+      areaSelecionada.toLowerCase() === curriculo.area.toLowerCase() &&
+      !lista.some((c) => c.toLowerCase() === curriculo.cargo.toLowerCase())
+    ) {
+      lista.unshift(curriculo.cargo);
+    }
+
+    return lista;
+  }, [areasECargos, areaSelecionada, curriculo.area, curriculo.cargo]);
 
   useEffect(() => {
     setMotivo(curriculo.blacklistMotivo ?? '');
@@ -107,6 +140,7 @@ export const CandidateDetailsModal = ({
       cpf: formatarCpf(curriculo.cpf ?? ''),
       email: curriculo.email ?? '',
       telefone: formatarTelefone(curriculo.contato ?? ''),
+      unidades: curriculo.unidades,
       area: curriculo.area,
       cargo: curriculo.cargo,
       endereco: curriculo.endereco ?? '',
@@ -124,16 +158,32 @@ export const CandidateDetailsModal = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose, isSubmitting, salvandoBlacklist, excluindo]);
 
-  // Carrega áreas e cargos reutilizando buscarAreasECargos do curriculoService
   useEffect(() => {
-    if (!modoEdicao || Object.keys(areasECargos).length > 0) return;
-
     let ativo = true;
     setCarregandoOpcoes(true);
 
     buscarAreasECargos()
       .then((mapa) => {
-        if (ativo) setAreasECargos(mapa);
+        if (!ativo) return;
+        setAreasECargos(mapa);
+
+        const areaAtual = getValues('area');
+        const cargoAtual = getValues('cargo');
+
+        const chaveArea = Object.keys(mapa).find(
+          (a) => a.toLowerCase() === areaAtual.toLowerCase()
+        );
+        if (chaveArea) {
+          if (chaveArea !== areaAtual) {
+            setValue('area', chaveArea, { shouldValidate: false });
+          }
+          const cargoExato = (mapa[chaveArea] ?? []).find(
+            (c) => c.toLowerCase() === cargoAtual.toLowerCase()
+          );
+          if (cargoExato && cargoExato !== cargoAtual) {
+            setValue('cargo', cargoExato, { shouldValidate: false });
+          }
+        }
       })
       .catch((err) => {
         if (ativo) {
@@ -147,7 +197,15 @@ export const CandidateDetailsModal = ({
     return () => {
       ativo = false;
     };
-  }, [modoEdicao, areasECargos]);
+  }, [curriculo.id, getValues, setValue]);
+
+  const toggleUnidade = (unidade: Unidade, marcada: boolean) => {
+    const atual = getValues('unidades') ?? [];
+    const proximas = marcada
+      ? Array.from(new Set([...atual, unidade]))
+      : atual.filter((u) => u !== unidade);
+    setValue('unidades', proximas, { shouldValidate: true });
+  };
 
   const handleViewPdf = () => {
     window.open(obterUrlPdfDrive(curriculo.driveFileId), '_blank', 'noopener,noreferrer');
@@ -166,6 +224,7 @@ export const CandidateDetailsModal = ({
         email: data.email.trim(),
         contato: data.telefone.replace(/\D/g, ''),
         endereco: data.endereco.trim(),
+        unidades: data.unidades,
         area: data.area,
         cargo: data.cargo,
         arquivo: novoPdf,
@@ -178,6 +237,7 @@ export const CandidateDetailsModal = ({
         email: data.email.trim() || null,
         contato: data.telefone.replace(/\D/g, '') || null,
         endereco: data.endereco.trim() || null,
+        unidades: data.unidades,
         area: data.area,
         cargo: data.cargo,
         driveFileId: res.driveFileId,
@@ -323,7 +383,7 @@ export const CandidateDetailsModal = ({
             </div>
 
             <p className="mt-1 text-sm text-fap-text/85">
-              {curriculo.area} · {curriculo.cargo}
+              {curriculo.unidades.join(' / ')} · {curriculo.area} · {curriculo.cargo}
             </p>
 
             {!modoEdicao && (
@@ -395,8 +455,8 @@ export const CandidateDetailsModal = ({
                 Tem certeza que deseja excluir este currículo?
               </p>
               <p className="mt-1 text-xs text-red-800">
-                Esta ação remove permanentemente o cadastro do banco de dados e apaga o arquivo PDF
-                salvo no Google Drive.
+                Esta ação remove permanentemente o cadastro do banco de dados e envia o arquivo PDF
+                salvo no Google Drive para a lixeira.
               </p>
               <div className="mt-3 flex flex-wrap justify-end gap-2">
                 <button
@@ -502,6 +562,39 @@ export const CandidateDetailsModal = ({
                 </div>
               </div>
 
+              {/* Unidades (múltipla seleção) */}
+              <div>
+                <span className={labelBaseClass}>Unidades (selecione uma ou mais)</span>
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                  {UNIDADES.map((itemUnidade) => {
+                    const marcada = unidadesSelecionadas.includes(itemUnidade);
+                    return (
+                      <label
+                        key={itemUnidade}
+                        className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs font-bold transition select-none ${
+                          marcada
+                            ? 'border-fap-blue bg-fap-blue/10 text-fap-navy-950 ring-2 ring-fap-blue/20'
+                            : 'border-fap-navy-900/15 bg-fap-text/15 text-fap-navy-900/75 hover:border-fap-navy-900/30'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={marcada}
+                          onChange={(e) => toggleUnidade(itemUnidade, e.target.checked)}
+                          className="h-4 w-4 accent-fap-blue"
+                        />
+                        <span>{itemUnidade}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+                {errors.unidades && (
+                  <p className="mt-1 text-xs font-medium text-red-600">
+                    {errors.unidades.message}
+                  </p>
+                )}
+              </div>
+
               {/* Área e Cargo */}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
@@ -509,27 +602,35 @@ export const CandidateDetailsModal = ({
                     Área de atuação
                   </label>
                   <div className="relative">
-                    <select
-                      id="edit-area"
-                      disabled={carregandoOpcoes}
-                      {...register('area', {
-                        onChange: () => {
-                          setValue('cargo', '', { shouldValidate: false });
-                        },
-                      })}
-                      className={`${getInputClass(!!errors.area)} appearance-none pr-10 ${
-                        carregandoOpcoes ? 'cursor-wait opacity-60' : 'cursor-pointer'
-                      }`}
-                    >
-                      <option value="" disabled>
-                        {carregandoOpcoes ? 'Carregando áreas...' : 'Selecione a área'}
-                      </option>
-                      {Object.keys(areasECargos).map((itemArea) => (
-                        <option key={itemArea} value={itemArea}>
-                          {itemArea}
-                        </option>
-                      ))}
-                    </select>
+                    <Controller
+                      name="area"
+                      control={control}
+                      render={({ field }) => (
+                        <select
+                          id="edit-area"
+                          disabled={carregandoOpcoes}
+                          value={field.value ?? ''}
+                          onBlur={field.onBlur}
+                          ref={field.ref}
+                          onChange={(e) => {
+                            field.onChange(e.target.value);
+                            setValue('cargo', '', { shouldValidate: false });
+                          }}
+                          className={`${getInputClass(!!errors.area)} appearance-none pr-10 ${
+                            carregandoOpcoes ? 'cursor-wait opacity-60' : 'cursor-pointer'
+                          }`}
+                        >
+                          <option value="" disabled>
+                            {carregandoOpcoes ? 'Carregando áreas...' : 'Selecione a área'}
+                          </option>
+                          {listaAreas.map((itemArea) => (
+                            <option key={itemArea} value={itemArea}>
+                              {itemArea}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    />
                     <svg
                       aria-hidden="true"
                       className="pointer-events-none absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2 text-fap-navy-900/50"
@@ -553,25 +654,34 @@ export const CandidateDetailsModal = ({
                     Cargo pretendido
                   </label>
                   <div className="relative">
-                    <select
-                      id="edit-cargo"
-                      disabled={!areaSelecionada || carregandoOpcoes}
-                      {...register('cargo')}
-                      className={`${getInputClass(!!errors.cargo)} appearance-none pr-10 ${
-                        !areaSelecionada || carregandoOpcoes
-                          ? 'cursor-not-allowed opacity-60'
-                          : 'cursor-pointer'
-                      }`}
-                    >
-                      <option value="" disabled>
-                        {areaSelecionada ? 'Selecione o cargo' : 'Escolha uma área antes'}
-                      </option>
-                      {cargosDisponiveis.map((itemCargo) => (
-                        <option key={itemCargo} value={itemCargo}>
-                          {itemCargo}
-                        </option>
-                      ))}
-                    </select>
+                    <Controller
+                      name="cargo"
+                      control={control}
+                      render={({ field }) => (
+                        <select
+                          id="edit-cargo"
+                          disabled={!areaSelecionada || carregandoOpcoes}
+                          value={field.value ?? ''}
+                          onBlur={field.onBlur}
+                          ref={field.ref}
+                          onChange={(e) => field.onChange(e.target.value)}
+                          className={`${getInputClass(!!errors.cargo)} appearance-none pr-10 ${
+                            !areaSelecionada || carregandoOpcoes
+                              ? 'cursor-not-allowed opacity-60'
+                              : 'cursor-pointer'
+                          }`}
+                        >
+                          <option value="" disabled>
+                            {areaSelecionada ? 'Selecione o cargo' : 'Escolha uma área antes'}
+                          </option>
+                          {cargosDisponiveis.map((itemCargo) => (
+                            <option key={itemCargo} value={itemCargo}>
+                              {itemCargo}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    />
                     <svg
                       aria-hidden="true"
                       className="pointer-events-none absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2 text-fap-navy-900/50"
@@ -665,6 +775,7 @@ export const CandidateDetailsModal = ({
                       cpf: formatarCpf(curriculo.cpf ?? ''),
                       email: curriculo.email ?? '',
                       telefone: formatarTelefone(curriculo.contato ?? ''),
+                      unidades: curriculo.unidades,
                       area: curriculo.area,
                       cargo: curriculo.cargo,
                       endereco: curriculo.endereco ?? '',
@@ -708,9 +819,16 @@ export const CandidateDetailsModal = ({
                   </div>
 
                   <div>
-                    <dt className="text-xs font-semibold text-fap-navy-900/55">E-mail</dt>
-                    <dd className="mt-0.5 text-sm font-medium break-all text-fap-navy-950">
-                      {curriculo.email || 'Não informado'}
+                    <dt className="text-xs font-semibold text-fap-navy-900/55">Unidades</dt>
+                    <dd className="mt-1 flex flex-wrap gap-1.5">
+                      {curriculo.unidades.map((u) => (
+                        <span
+                          key={u}
+                          className="rounded-lg border border-fap-blue/25 bg-white px-2.5 py-0.5 text-xs font-bold text-fap-navy-950"
+                        >
+                          {u}
+                        </span>
+                      ))}
                     </dd>
                   </div>
 
@@ -720,6 +838,13 @@ export const CandidateDetailsModal = ({
                     </dt>
                     <dd className="mt-0.5 text-sm font-medium text-fap-navy-950">
                       {curriculo.contato ? formatarTelefone(curriculo.contato) : 'Não informado'}
+                    </dd>
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <dt className="text-xs font-semibold text-fap-navy-900/55">E-mail</dt>
+                    <dd className="mt-0.5 text-sm font-medium break-all text-fap-navy-950">
+                      {curriculo.email || 'Não informado'}
                     </dd>
                   </div>
 
@@ -837,6 +962,7 @@ export const CandidateDetailsModal = ({
                           </span>
                           <textarea
                             rows={3}
+                            maxLength={500}
                             value={motivo}
                             onChange={(e) => setMotivo(e.target.value)}
                             placeholder="Descreva o motivo..."
@@ -877,6 +1003,7 @@ export const CandidateDetailsModal = ({
                       </span>
                       <textarea
                         rows={3}
+                        maxLength={500}
                         value={motivo}
                         onChange={(e) => setMotivo(e.target.value)}
                         placeholder="Informe o motivo para adicionar este candidato à Lista Negra..."

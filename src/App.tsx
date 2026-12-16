@@ -1,10 +1,12 @@
-import {Routes, Route} from 'react-router-dom'
+import { Routes, Route } from 'react-router-dom'
 import { RegisterPage } from './pages/auth/register'
-import  LoginPage  from './pages/auth/login'
+import LoginPage from './pages/auth/login'
 import { DashboardPage } from './pages/dashboard'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { RepoPage } from './pages/repository'
-import { SendCurriculum  } from './pages/send-curriculum'
+import { SendCurriculum } from './pages/send-curriculum'
+import { AdminRoute } from './components/AdminRoute'
+import { AdminUsersPage } from './pages/admin/AdminUsersPage'
 
 function App() {
   return (
@@ -25,9 +27,17 @@ function App() {
         {/*Privada, necessita admin*/}
         <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
         </Route>
+        <Route
+          path="/admin/usuarios"
+          element={
+            <AdminRoute>
+              <AdminUsersPage />
+            </AdminRoute>
+          }
+        />
       </Routes>
     </div>
-   )
+  )
 }
 
 export default App

@@ -1,6 +1,6 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { supabase } from '../utils/supabase/supabase'; // ajuste o caminho se necessário
-import { soDigitos, type CurriculumFormData } from '../pages/repository/curriculumSchema'; // ajuste o caminho
+import { soDigitos, type CurriculumFormData, type Unidade } from '../pages/repository/curriculumSchema'; // ajuste o caminho
 
 
 export interface CurriculoItem {
@@ -10,6 +10,7 @@ export interface CurriculoItem {
   email: string | null;
   contato: string | null;
   endereco: string | null;
+  unidades: Unidade[];
   area: string;
   cargo: string;
   data: string;
@@ -25,6 +26,7 @@ interface CurriculoRow {
   id: string;
   nome_candidato: string;
   candidato_cpf: string | null;
+  unidades: Unidade[];
   area: string;
   cargo: string;
   drive_file_id: string;
@@ -32,9 +34,9 @@ interface CurriculoRow {
   tamanho_bytes: number;
   criado_em: string;
   curriculos_blacklist:
-    | { curriculo_id: string; motivo: string | null; incluido_em: string | null }[]
-    | { curriculo_id: string; motivo: string | null; incluido_em: string | null }
-    | null;
+  | { curriculo_id: string; motivo: string | null; incluido_em: string | null }[]
+  | { curriculo_id: string; motivo: string | null; incluido_em: string | null }
+  | null;
 }
 
 interface ProfileContatoRow {
@@ -42,17 +44,17 @@ interface ProfileContatoRow {
   email: string | null;
   contato: string | null;
   endereco: string | null;
-  address: string | null;
 }
 
-export async function listarCurriculos(): Promise<CurriculoItem[]> {
-  const { data, error } = await supabase
+export async function listarCurriculos(unidade?: Unidade): Promise<CurriculoItem[]> {
+  let query = supabase
     .from('curriculos')
     .select(
       `
       id,
       nome_candidato,
       candidato_cpf,
+      unidades,
       area,
       cargo,
       drive_file_id,
@@ -63,6 +65,12 @@ export async function listarCurriculos(): Promise<CurriculoItem[]> {
     `
     )
     .order('criado_em', { ascending: false });
+
+    if (unidade) {
+    query = query.contains('unidades', [unidade]);
+  }
+
+  const { data, error } = await query;
 
   if (error) {
     throw new Error(error.message || 'Não foi possível carregar os currículos.');
@@ -80,7 +88,7 @@ export async function listarCurriculos(): Promise<CurriculoItem[]> {
   if (cpfs.length > 0) {
     const { data: profiles } = await supabase
       .from('Profile')
-      .select('cpf, email, contato, endereco, address')
+      .select('cpf, email, contato, endereco')
       .in('cpf', cpfs);
 
     for (const p of (profiles ?? []) as ProfileContatoRow[]) {
@@ -101,7 +109,8 @@ export async function listarCurriculos(): Promise<CurriculoItem[]> {
       cpf: row.candidato_cpf,
       email: perfil?.email ?? null,
       contato: perfil?.contato ?? null,
-      endereco: perfil?.endereco ?? perfil?.address ?? null,
+      endereco: perfil?.endereco ?? null,
+      unidades: Array.isArray(row.unidades) && row.unidades.length > 0 ? row.unidades : ['FAP'],
       area: row.area,
       cargo: row.cargo,
       data: new Date(row.criado_em).toLocaleDateString('pt-BR'),
@@ -189,6 +198,7 @@ export interface EditarCurriculoPayload {
   email: string;
   contato: string;
   endereco: string;
+  unidades: Unidade[]
   area: string;
   cargo: string;
   arquivo?: File | null;
@@ -204,6 +214,7 @@ export async function editarCurriculo(
   formData.append('email', payload.email);
   formData.append('contato', payload.contato);
   formData.append('endereco', payload.endereco);
+  formData.append('unidades', JSON.stringify(payload.unidades));
   formData.append('area', payload.area);
   formData.append('cargo', payload.cargo);
 
@@ -287,6 +298,7 @@ export async function enviarCurriculo(
   formData.append('contato', soDigitos(data.telefone));
   formData.append('area', data.area);
   formData.append('cargo', data.cargo);
+  formData.append('unidades', JSON.stringify(data.unidades));
   formData.append('endereco', data.endereco);
   formData.append('arquivo', data.arquivo[0]);
 

@@ -2,6 +2,9 @@ import { z } from 'zod';
 
 export const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB (mesmo limite da Edge Function)
 
+export const UNIDADES = ['FAP', 'CONSEF', 'FAPLAB', 'CRESU ADM'] as const;
+export type Unidade = (typeof UNIDADES)[number];
+
 export const soDigitos = (texto: string) => texto.replace(/\D/g, '');
 
 export function cpfValido(cpfBruto: string): boolean {
@@ -49,6 +52,10 @@ const baseCurriculumSchema = z.object({
       },
       'Informe um telefone válido com DDD.'
     ),
+
+  unidades: z
+    .array(z.enum(UNIDADES))
+    .min(1, 'Selecione pelo menos uma unidade.'),
 
   area: z.string().min(1, 'Selecione uma área de atuação.'),
 

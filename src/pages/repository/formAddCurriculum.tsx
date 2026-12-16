@@ -5,7 +5,9 @@ import { supabase } from '../../utils/supabase/supabase'; // ajuste o caminho se
 import { useAuth } from '../../contexts/AuthContext'; // ajuste o caminho se necessário
 import {
   curriculumSchema,
+  UNIDADES,
   type CurriculumFormData,
+  type Unidade,
 } from './curriculumSchema';
 import {
   buscarAreasECargos,
@@ -15,6 +17,7 @@ import {
 
 interface AddCurriculumProps {
   onSuccess?: () => void;
+  unidadeInicial?: Unidade;
 }
 
 const formatarCpf = (value: string) => {
@@ -37,7 +40,7 @@ const formatarTelefone = (value: string) => {
   return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
 };
 
-export const AddCurriculum = ({ onSuccess }: AddCurriculumProps) => {
+export const AddCurriculum = ({ onSuccess, unidadeInicial}: AddCurriculumProps) => {
   const { session } = useAuth();
 
   const [areasECargos, setAreasECargos] = useState<AreasECargosMap>({});
@@ -62,6 +65,7 @@ export const AddCurriculum = ({ onSuccess }: AddCurriculumProps) => {
       cpf: '',
       email: '',
       telefone: '',
+      unidades: unidadeInicial ? [unidadeInicial] : [],
       area: '',
       cargo: '',
       endereco: '',
@@ -165,12 +169,11 @@ export const AddCurriculum = ({ onSuccess }: AddCurriculumProps) => {
   };
 
   const getInputClass = (hasError?: boolean, readOnly?: boolean) =>
-    `w-full rounded-xl border px-4 py-2.5 text-sm text-fap-navy-950 placeholder:text-fap-navy-900/45 outline-none transition ${
-      readOnly
-        ? 'cursor-not-allowed border-fap-navy-900/10 bg-fap-navy-900/5 text-fap-navy-900/60'
-        : hasError
-          ? 'border-red-500 bg-red-50/40 focus:border-red-600 focus:ring-4 focus:ring-red-500/15'
-          : 'border-fap-navy-900/15 bg-fap-text/15 hover:border-fap-navy-900/30 focus:border-fap-blue-200 focus:bg-white focus:ring-4 focus:ring-fap-blue-200/20'
+    `w-full rounded-xl border px-4 py-2.5 text-sm text-fap-navy-950 placeholder:text-fap-navy-900/45 outline-none transition ${readOnly
+      ? 'cursor-not-allowed border-fap-navy-900/10 bg-fap-navy-900/5 text-fap-navy-900/60'
+      : hasError
+        ? 'border-red-500 bg-red-50/40 focus:border-red-600 focus:ring-4 focus:ring-red-500/15'
+        : 'border-fap-navy-900/15 bg-fap-text/15 hover:border-fap-navy-900/30 focus:border-fap-blue-200 focus:bg-white focus:ring-4 focus:ring-fap-blue-200/20'
     }`;
 
   const labelBaseClass =
@@ -315,6 +318,43 @@ export const AddCurriculum = ({ onSuccess }: AddCurriculumProps) => {
           </div>
         </div>
 
+        <div>
+          <span className={labelBaseClass}>Unidades (selecione uma ou mais)</span>
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            {UNIDADES.map((itemUnidade) => {
+              const selecionadas = watch('unidades') ?? [];
+              const marcada = selecionadas.includes(itemUnidade);
+
+              return (
+                <label
+                  key={itemUnidade}
+                  className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs font-bold transition select-none ${marcada
+                      ? 'border-fap-blue bg-fap-blue/10 text-fap-navy-950 ring-2 ring-fap-blue/20'
+                      : 'border-fap-navy-900/15 bg-fap-text/15 text-fap-navy-900/75 hover:border-fap-navy-900/30'
+                    }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={marcada}
+                    onChange={(e) => {
+                      const atual = watch('unidades') ?? [];
+                      const proximas = e.target.checked
+                        ? [...atual, itemUnidade]
+                        : atual.filter((u) => u !== itemUnidade);
+                      setValue('unidades', proximas, { shouldValidate: true });
+                    }}
+                    className="h-4 w-4 accent-fap-blue"
+                  />
+                  <span>{itemUnidade}</span>
+                </label>
+              );
+            })}
+          </div>
+          {errors.unidades && (
+            <p className="mt-1 text-xs font-medium text-red-600">{errors.unidades.message}</p>
+          )}
+        </div>
+
         {/* Área e Cargo carregados de area_cargos */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
@@ -330,9 +370,8 @@ export const AddCurriculum = ({ onSuccess }: AddCurriculumProps) => {
                     setValue('cargo', '', { shouldValidate: false });
                   },
                 })}
-                className={`${getInputClass(!!errors.area)} appearance-none pr-10 ${
-                  carregandoOpcoes ? 'cursor-wait opacity-60' : 'cursor-pointer'
-                }`}
+                className={`${getInputClass(!!errors.area)} appearance-none pr-10 ${carregandoOpcoes ? 'cursor-wait opacity-60' : 'cursor-pointer'
+                  }`}
               >
                 <option value="" disabled>
                   {carregandoOpcoes ? 'Carregando áreas...' : 'Selecione a área'}
@@ -372,11 +411,10 @@ export const AddCurriculum = ({ onSuccess }: AddCurriculumProps) => {
                 id="cargo"
                 disabled={!areaSelecionada || carregandoOpcoes}
                 {...register('cargo')}
-                className={`${getInputClass(!!errors.cargo)} appearance-none pr-10 ${
-                  !areaSelecionada || carregandoOpcoes
-                    ? 'cursor-not-allowed opacity-60'
-                    : 'cursor-pointer'
-                }`}
+                className={`${getInputClass(!!errors.cargo)} appearance-none pr-10 ${!areaSelecionada || carregandoOpcoes
+                  ? 'cursor-not-allowed opacity-60'
+                  : 'cursor-pointer'
+                  }`}
               >
                 <option value="" disabled>
                   {areaSelecionada
@@ -436,11 +474,10 @@ export const AddCurriculum = ({ onSuccess }: AddCurriculumProps) => {
           </label>
           <label
             htmlFor="curriculo-pdf"
-            className={`flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed px-4 py-4 text-center transition ${
-              errors.arquivo
-                ? 'border-red-500 bg-red-50/40 hover:bg-red-50/60'
-                : 'border-fap-navy-900/20 bg-fap-text/15 hover:border-fap-blue-200 hover:bg-fap-blue-200/5'
-            }`}
+            className={`flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed px-4 py-4 text-center transition ${errors.arquivo
+              ? 'border-red-500 bg-red-50/40 hover:bg-red-50/60'
+              : 'border-fap-navy-900/20 bg-fap-text/15 hover:border-fap-blue-200 hover:bg-fap-blue-200/5'
+              }`}
           >
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-fap-navy-900 text-fap-text shadow-sm">
               <svg
