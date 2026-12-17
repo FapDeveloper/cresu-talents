@@ -7,6 +7,8 @@ import { RepoPage } from './pages/repository'
 import { SendCurriculum } from './pages/send-curriculum'
 import { AdminRoute } from './components/AdminRoute'
 import { AdminUsersPage } from './pages/admin/AdminUsersPage'
+import { ForgotPassword } from './pages/forgot-password'
+import { ResetPassword } from './pages/reset-password'
 
 function App() {
   return (
@@ -20,6 +22,8 @@ function App() {
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/enviar-curriculum" element={<SendCurriculum />} />
         </Route>
+        <Route path="/esqueci-senha" element={<ForgotPassword />} />
+        <Route path="/redefinir-senha" element={<ResetPassword />} />
         {/*Privada, necessita rh*/}
         <Route element={<ProtectedRoute allowedRoles={['RH', 'ADMIN']} />}>
           <Route path="/repositorio" element={<RepoPage />} />

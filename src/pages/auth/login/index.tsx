@@ -117,7 +117,7 @@ export default function LoginPage() {
                 Senha
               </label>
               <a
-                href="#"
+                href="/esqueci-senha"
                 className="text-xs font-medium text-fap-blue-200/60 transition hover:text-fap-blue-200 hover:underline"
               >
                 Esqueci minha senha
@@ -138,7 +138,7 @@ export default function LoginPage() {
           {error && (
             <p
               role="alert"
-              className="rounded-xl border border-red-400/30 bg-red-500/15 px-4 py-3 text-sm text-red-100"
+              className="rounded-xl border border-red-400/30 bg-red-500/15 px-4 py-3 text-sm text-red"
             >
               {error}
             </p>

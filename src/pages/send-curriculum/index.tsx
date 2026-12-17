@@ -10,7 +10,7 @@ type SendCurriculumOutput = z.output<typeof sendCurriculumSchema>;
 
 type Mensagem = { tipo: "sucesso" | "erro" | "aviso"; texto: string } | null;
 
-export const SendCurriculum = ({ onEnviado }: { onEnviado?: () => void }) => {
+export const SendCurriculum = ({ onEnviado: _onEnviado }: { onEnviado?: () => void }) => {
     const [progresso, setProgresso] = useState(0);
     const [mensagem, setMensagem] = useState<Mensagem>(null);
 
@@ -18,7 +18,6 @@ export const SendCurriculum = ({ onEnviado }: { onEnviado?: () => void }) => {
         register,
         handleSubmit,
         watch,
-        reset,
         formState: { errors, isSubmitting },
     } = useForm<SendCurriculumInput, unknown, SendCurriculumOutput>({
         resolver: zodResolver(sendCurriculumSchema),

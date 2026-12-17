@@ -1,5 +1,5 @@
 import { useAuth } from '../../contexts/AuthContext';
-import type { Role } from '../../contexts/AuthContext';
+import type { Role } from '../../types/role';
 
 export function RoleGate({ allow, children }: { allow: Role[]; children: React.ReactNode }) {
   const { role } = useAuth();
