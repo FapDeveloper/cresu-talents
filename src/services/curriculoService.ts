@@ -6,10 +6,10 @@ import { soDigitos, type CurriculumFormData, type Unidade } from '../pages/repos
 export interface CurriculoItem {
   id: string;
   nome: string;
-  cpf: string | null;
+  cpf?: string | null;
   email: string | null;
   contato: string | null;
-  endereco: string | null;
+  endereco?: string | null;
   unidades: Unidade[];
   area: string;
   cargo: string;
@@ -25,7 +25,9 @@ export interface CurriculoItem {
 interface CurriculoRow {
   id: string;
   nome_candidato: string;
-  candidato_cpf: string | null;
+  candidato_cpf?: string | null;
+  candidato_id?: string | null;
+  profile_id?: string | null;
   unidades: Unidade[];
   area: string;
   cargo: string;
@@ -34,16 +36,18 @@ interface CurriculoRow {
   tamanho_bytes: number;
   criado_em: string;
   curriculos_blacklist:
-  | { curriculo_id: string; motivo: string | null; incluido_em: string | null }[]
-  | { curriculo_id: string; motivo: string | null; incluido_em: string | null }
-  | null;
+    | { curriculo_id: string; motivo: string | null; incluido_em: string | null }[]
+    | { curriculo_id: string; motivo: string | null; incluido_em: string | null }
+    | null;
 }
 
 interface ProfileContatoRow {
-  cpf: string | null;
+  id: string;
+  user_id?: string | null;
+  cpf?: string | null;
   email: string | null;
   contato: string | null;
-  endereco: string | null;
+  endereco?: string | null;
 }
 
 export async function listarCurriculos(unidade?: Unidade): Promise<CurriculoItem[]> {
@@ -54,6 +58,8 @@ export async function listarCurriculos(unidade?: Unidade): Promise<CurriculoItem
       id,
       nome_candidato,
       candidato_cpf,
+      candidato_id,
+      profile_id,
       unidades,
       area,
       cargo,
@@ -66,7 +72,7 @@ export async function listarCurriculos(unidade?: Unidade): Promise<CurriculoItem
     )
     .order('criado_em', { ascending: false });
 
-    if (unidade) {
+  if (unidade) {
     query = query.contains('unidades', [unidade]);
   }
 
@@ -78,18 +84,65 @@ export async function listarCurriculos(unidade?: Unidade): Promise<CurriculoItem
 
   const rows = (data ?? []) as CurriculoRow[];
 
-  // Busca os dados pessoais na tabela Profile usando os CPFs encontrados
-  const cpfs = Array.from(
-    new Set(rows.map((r) => r.candidato_cpf).filter((cpf): cpf is string => Boolean(cpf)))
+  // 1. Busca principal por profile_id -> Profile.id
+  const profileIds = Array.from(
+    new Set(rows.map((r) => r.profile_id).filter((id): id is string => Boolean(id)))
   );
+  const profilePorId = new Map<string, ProfileContatoRow>();
 
-  const profilePorCpf = new Map<string, ProfileContatoRow>();
-
-  if (cpfs.length > 0) {
+  if (profileIds.length > 0) {
     const { data: profiles } = await supabase
       .from('Profile')
-      .select('cpf, email, contato, endereco')
-      .in('cpf', cpfs);
+      .select('id, user_id, cpf, email, contato, endereco')
+      .in('id', profileIds);
+
+    for (const p of (profiles ?? []) as ProfileContatoRow[]) {
+      profilePorId.set(p.id, p);
+    }
+  }
+
+  // 2. Fallback por candidato_id -> Profile.user_id (para registros antigos sem profile_id)
+  const userIdsFallback = Array.from(
+    new Set(
+      rows
+        .filter((r) => !r.profile_id || !profilePorId.has(r.profile_id))
+        .map((r) => r.candidato_id)
+        .filter((id): id is string => Boolean(id))
+    )
+  );
+  const profilePorUserId = new Map<string, ProfileContatoRow>();
+
+  if (userIdsFallback.length > 0) {
+    const { data: profiles } = await supabase
+      .from('Profile')
+      .select('id, user_id, cpf, email, contato, endereco')
+      .in('user_id', userIdsFallback);
+
+    for (const p of (profiles ?? []) as ProfileContatoRow[]) {
+      if (p.user_id) profilePorUserId.set(p.user_id, p);
+    }
+  }
+
+  // 3. Fallback final por candidato_cpf -> Profile.cpf
+  const cpfsFallback = Array.from(
+    new Set(
+      rows
+        .filter(
+          (r) =>
+            (!r.profile_id || !profilePorId.has(r.profile_id)) &&
+            (!r.candidato_id || !profilePorUserId.has(r.candidato_id))
+        )
+        .map((r) => r.candidato_cpf)
+        .filter((cpf): cpf is string => Boolean(cpf))
+    )
+  );
+  const profilePorCpf = new Map<string, ProfileContatoRow>();
+
+  if (cpfsFallback.length > 0) {
+    const { data: profiles } = await supabase
+      .from('Profile')
+      .select('id, user_id, cpf, email, contato, endereco')
+      .in('cpf', cpfsFallback);
 
     for (const p of (profiles ?? []) as ProfileContatoRow[]) {
       if (p.cpf) profilePorCpf.set(p.cpf, p);
@@ -101,12 +154,15 @@ export async function listarCurriculos(unidade?: Unidade): Promise<CurriculoItem
       ? row.curriculos_blacklist[0]
       : row.curriculos_blacklist;
 
-    const perfil = row.candidato_cpf ? profilePorCpf.get(row.candidato_cpf) : undefined;
+    const perfil =
+      (row.profile_id ? profilePorId.get(row.profile_id) : undefined) ??
+      (row.candidato_id ? profilePorUserId.get(row.candidato_id) : undefined) ??
+      (row.candidato_cpf ? profilePorCpf.get(row.candidato_cpf) : undefined);
 
     return {
       id: row.id,
       nome: row.nome_candidato,
-      cpf: row.candidato_cpf,
+      cpf: row.candidato_cpf ?? perfil?.cpf ?? null,
       email: perfil?.email ?? null,
       contato: perfil?.contato ?? null,
       endereco: perfil?.endereco ?? null,
@@ -194,10 +250,10 @@ export function obterUrlPdfDrive(driveFileId: string): string {
 export interface EditarCurriculoPayload {
   curriculoId: string;
   nome: string;
-  cpf: string;
+  cpf?: string | null;
   email: string;
   contato: string;
-  endereco: string;
+  endereco?: string | null;
   unidades: Unidade[]
   area: string;
   cargo: string;
@@ -208,12 +264,15 @@ export async function editarCurriculo(
   payload: EditarCurriculoPayload
 ): Promise<{ driveFileId: string; arquivoNome: string; tamanhoBytes: number }> {
   const formData = new FormData();
+  const cpfLimpo = payload.cpf ? soDigitos(payload.cpf) : '';
+  const enderecoLimpo = payload.endereco?.trim() ?? '';
+
   formData.append('curriculoId', payload.curriculoId);
   formData.append('nome', payload.nome);
-  formData.append('cpf', payload.cpf);
+  formData.append('cpf', cpfLimpo);
   formData.append('email', payload.email);
   formData.append('contato', payload.contato);
-  formData.append('endereco', payload.endereco);
+  formData.append('endereco', enderecoLimpo);
   formData.append('unidades', JSON.stringify(payload.unidades));
   formData.append('area', payload.area);
   formData.append('cargo', payload.cargo);
@@ -256,7 +315,7 @@ export async function excluirCurriculo(curriculoId: string): Promise<void> {
 export interface CurriculoCriadoResponse {
   id: string;
   nome_candidato: string;
-  candidato_cpf: string;
+  candidato_cpf: string | null;
   candidato_id: string | null;
   area: string;
   cargo: string;
@@ -292,14 +351,21 @@ export async function enviarCurriculo(
   ehRh: boolean
 ): Promise<CurriculoCriadoResponse> {
   const formData = new FormData();
+  const cpfLimpo = soDigitos(data.cpf ?? '');
+  const enderecoLimpo = data.endereco?.trim() ?? '';
+
   formData.append('nome', data.nome);
-  formData.append('cpf', soDigitos(data.cpf));
+  if (cpfLimpo) {
+    formData.append('cpf', cpfLimpo);
+  }
   formData.append('email', data.email);
   formData.append('contato', soDigitos(data.telefone));
   formData.append('area', data.area);
   formData.append('cargo', data.cargo);
   formData.append('unidades', JSON.stringify(data.unidades));
-  formData.append('endereco', data.endereco);
+  if (enderecoLimpo) {
+    formData.append('endereco', enderecoLimpo);
+  }
   formData.append('arquivo', data.arquivo[0]);
 
   if (ehRh && data.blacklist) {

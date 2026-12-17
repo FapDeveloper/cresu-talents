@@ -216,14 +216,16 @@ export const CandidateDetailsModal = ({
 
     try {
       const novoPdf = data.arquivo?.[0] ?? null;
+      const cpfLimpo = (data.cpf ?? '').replace(/\D/g, '') || null;
+      const enderecoLimpo = (data.endereco ?? '').trim() || null;
 
       const res = await editarCurriculo({
         curriculoId: curriculo.id,
         nome: data.nome.trim(),
-        cpf: data.cpf.replace(/\D/g, ''),
+        cpf: cpfLimpo,
         email: data.email.trim(),
         contato: data.telefone.replace(/\D/g, ''),
-        endereco: data.endereco.trim(),
+        endereco: enderecoLimpo,
         unidades: data.unidades,
         area: data.area,
         cargo: data.cargo,
@@ -233,10 +235,10 @@ export const CandidateDetailsModal = ({
       onUpdated({
         ...curriculo,
         nome: data.nome.trim(),
-        cpf: data.cpf.replace(/\D/g, ''),
+        cpf: cpfLimpo,
         email: data.email.trim() || null,
         contato: data.telefone.replace(/\D/g, '') || null,
-        endereco: data.endereco.trim() || null,
+        endereco: enderecoLimpo,
         unidades: data.unidades,
         area: data.area,
         cargo: data.cargo,
@@ -501,7 +503,7 @@ export const CandidateDetailsModal = ({
 
                 <div>
                   <label htmlFor="edit-cpf" className={labelBaseClass}>
-                    CPF
+                    CPF <span className="font-normal text-fap-navy-900/50 normal-case">(opcional)</span>
                   </label>
                   <input
                     id="edit-cpf"
@@ -704,7 +706,7 @@ export const CandidateDetailsModal = ({
               {/* Endereço */}
               <div>
                 <label htmlFor="edit-endereco" className={labelBaseClass}>
-                  Endereço
+                  Endereço <span className="font-normal text-fap-navy-900/50 normal-case">(opcional)</span>
                 </label>
                 <input
                   id="edit-endereco"

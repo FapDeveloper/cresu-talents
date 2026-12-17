@@ -247,7 +247,7 @@ export const AddCurriculum = ({ onSuccess, unidadeInicial}: AddCurriculumProps) 
 
           <div>
             <label htmlFor="cpf" className={labelBaseClass}>
-              CPF
+              CPF {!cpfTravado && <span className="font-normal text-fap-navy-900/50 normal-case">(opcional)</span>}
             </label>
             <input
               id="cpf"
@@ -451,7 +451,7 @@ export const AddCurriculum = ({ onSuccess, unidadeInicial}: AddCurriculumProps) 
         {/* Endereço */}
         <div>
           <label htmlFor="endereco" className={labelBaseClass}>
-            Endereço
+            Endereço <span className="font-normal text-fap-navy-900/50 normal-case">(opcional)</span>
           </label>
           <input
             id="endereco"

@@ -34,8 +34,15 @@ const baseCurriculumSchema = z.object({
 
   cpf: z
     .string()
-    .trim()
-    .refine((val) => cpfValido(val), 'Informe um CPF válido.'),
+    .optional()
+    .refine(
+      (val) => {
+        const digits = soDigitos(val ?? '');
+        if (digits.length === 0) return true; // vazio: permitido
+        return cpfValido(digits);
+      },
+      { message: 'Informe um CPF válido.' }
+    ),
 
   email: z
     .string()
@@ -64,8 +71,7 @@ const baseCurriculumSchema = z.object({
   endereco: z
     .string()
     .trim()
-    .min(5, 'Informe o endereço completo.')
-    .max(200, 'O endereço pode ter no máximo 200 caracteres.'),
+    .optional(),
 });
 
 // Schema original de criação (PDF obrigatório)
